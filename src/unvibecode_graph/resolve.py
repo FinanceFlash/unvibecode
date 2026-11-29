@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import posixpath
+import tomllib
 from urllib.parse import urldefrag, urlparse
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
@@ -48,6 +49,7 @@ class ImportResolver:
         self.php_psr4 = self._load_php_psr4()
         self.go_module, self.go_replace = self._load_go_module()
         self.python_roots = self._load_python_roots()
+        self._cargo_targets: dict[Path, set[str]] = {}
 
     def resolve(self, source_file: str, language: str, imp: dict[str, Any]) -> dict[str, Any]:
         raw = str(imp.get("raw") or imp.get("module") or "").strip()
@@ -68,7 +70,7 @@ class ImportResolver:
         elif language in {"javascript", "jsx", "typescript", "tsx"}:
             resolved, strategy = self._resolve_node_ts(source_file, raw)
         elif language == "rust":
-            resolved, strategy = self._resolve_rust(source_file, raw, str(imp.get("import_style") or ""))
+            resolved, strategy = self._resolve_rust(source_file, raw, str(imp.get("import_style") or ""), imp.get("inline_modules") or [])
         elif language == "go":
             resolved, strategy, package_extra = self._resolve_go(raw)
             if package_extra is not None:
@@ -237,33 +239,96 @@ class ImportResolver:
         return aliases
 
     # ---- Rust ----
-    def _resolve_rust(self, source_file: str, raw: str, style: str) -> tuple[str | None, str | None]:
+    def _rust_crate_root(self, source: Path) -> bool:
+        if source.name == "mod.rs":
+            return False
+        for directory in source.parents:
+            manifest = directory / "Cargo.toml"
+            if not (self.workspace_root / manifest).is_file():
+                continue
+            targets = self._cargo_targets.get(manifest)
+            if targets is None:
+                try:
+                    cargo = tomllib.loads(safe_read_text(self.workspace_root / manifest))
+                except (OSError, ValueError):
+                    cargo = {}
+                tables = [cargo.get("lib", {})]
+                for kind in ("bin", "example", "test", "bench"):
+                    entries = cargo.get(kind, [])
+                    if isinstance(entries, list):
+                        tables.extend(entries)
+                targets = {
+                    _join_relative(directory, entry["path"])
+                    for entry in tables
+                    if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                }
+                package = cargo.get("package", {})
+                if isinstance(package, dict) and isinstance(package.get("build"), str):
+                    targets.add(_join_relative(directory, package["build"]))
+                self._cargo_targets[manifest] = targets
+            if source.as_posix() in targets:
+                return True
+            relative = source.relative_to(directory)
+            parts = relative.parts
+            if relative.as_posix() in {"src/lib.rs", "src/main.rs", "build.rs"}:
+                return True
+            container = (
+                parts[1:2] == ("bin",) if parts[0] == "src"
+                else parts[0] in {"tests", "examples", "benches"}
+            )
+            depth = 3 if parts[0] == "src" else 2
+            return container and (len(parts) == depth or (
+                len(parts) == depth + 1 and source.name == "main.rs"
+            ))
+        # Standalone source trees and upload bundles may omit Cargo.toml.
+        return source.name in {"lib.rs", "main.rs", "build.rs"} or source.parent.name in {
+            "bin", "tests", "examples", "benches"
+        }
+
+    def _resolve_rust(self, source_file: str, raw: str, style: str, inline_modules: list[str]) -> tuple[str | None, str | None]:
         raw = raw.strip().rstrip(";")
-        source_dir = Path(source_file).parent
+        source = Path(source_file)
+        source_dir = source.parent
         candidates: list[str] = []
 
-        if style == "mod_path":
+        if style == "mod_path" and not inline_modules:
             candidates.append(_join_relative(source_dir, raw))
-        elif style == "mod":
-            candidates.extend(
-                [
-                    to_posix_rel(source_dir / f"{raw}.rs"),
-                    to_posix_rel(source_dir / raw / "mod.rs"),
-                    to_posix_rel(Path("src") / f"{raw}.rs"),
-                    to_posix_rel(Path("src") / raw / "mod.rs"),
-                ]
-            )
         else:
-            cleaned = raw
-            for prefix in ["crate::", "self::", "super::"]:
-                if cleaned.startswith(prefix):
-                    cleaned = cleaned[len(prefix) :]
-                    break
-            parts = [p.strip("{} ") for p in cleaned.split("::") if p.strip("{} ")]
-            # Try progressively shorter module paths because the last item may be a symbol.
-            for n in range(len(parts), 0, -1):
-                path = Path("src").joinpath(*parts[:n])
-                candidates.extend([to_posix_rel(path.with_suffix(".rs")), to_posix_rel(path / "mod.rs")])
+            crate_root = self._rust_crate_root(source)
+            module_dir = source_dir if crate_root or source.name == "mod.rs" else source_dir / source.stem
+            module_dir = module_dir.joinpath(*inline_modules)
+            if style == "mod_path":
+                candidates.append(_join_relative(module_dir, raw))
+            elif style == "mod":
+                candidates.extend([to_posix_rel(module_dir / f"{raw}.rs"), to_posix_rel(module_dir / raw / "mod.rs")])
+            else:
+                # Explicit self/super paths start at the declaring logical module.
+                # Preserve the existing crate/absolute lookup for independent crate resolution work.
+                cleaned = raw
+                search = Path("src")
+                if cleaned.startswith("self::"):
+                    search, cleaned = module_dir, cleaned.removeprefix("self::")
+                elif cleaned.startswith("super::"):
+                    search = module_dir
+                    depth = len(inline_modules)
+                    if not crate_root:
+                        src_parts = source_dir.parts
+                        if "src" in src_parts:
+                            src_index = len(src_parts) - 1 - src_parts[::-1].index("src")
+                            depth += len(src_parts) - src_index - int(source.name == "mod.rs")
+                        else:
+                            depth += 1
+                    while cleaned.startswith("super::"):
+                        if not depth or search == search.parent:
+                            return None, None
+                        search, cleaned = search.parent, cleaned.removeprefix("super::")
+                        depth -= 1
+                else:
+                    cleaned = cleaned.removeprefix("crate::")
+                parts = [p.strip("{} ") for p in cleaned.split("::") if p.strip("{} ")]
+                for n in range(len(parts), 0, -1):
+                    path = search.joinpath(*parts[:n])
+                    candidates.extend([to_posix_rel(path.with_suffix(".rs")), to_posix_rel(path / "mod.rs")])
 
         for cand in candidates:
             cand = to_posix_rel(cand).lstrip("/")

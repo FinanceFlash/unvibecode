@@ -6,12 +6,37 @@ A missing grammar or package degrades to parser_used="tree_sitter_missing"
 with no imports, never an exception."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from .config import TREE_SITTER_LANGUAGE_CANDIDATES
-from .parse_go import GoUsageCollector, go_is_exported, go_is_package_level, go_named_type, go_receiver_type
+from .parse_go import (
+    GoUsageCollector, go_collection_kind, go_is_collection, go_is_exported, go_is_package_level, go_named_type, go_receiver_type,
+)
 from .util import child_by_field_name, clean_string_literal, line_range_from_ts_node, named_children, node_text, walk_ts
+
+
+def rust_use_paths(text: str) -> list[str]:
+    tree = re.sub(r"\s*(::|\{|\}|,)\s*", r"\1", " ".join(text.split())).rstrip(";")
+    return _expand_use_tree("", tree)
+
+
+def _expand_use_tree(prefix: str, tree: str) -> list[str]:
+    if not tree:
+        return []
+    if "{" not in tree:
+        path = tree.split(" as ")[0]
+        return [prefix[:-2] if path == "self" else prefix + path]
+    head, _, rest = tree.partition("{")
+    parts, depth, start = [], 0, 0
+    inner = rest[: rest.rfind("}")]
+    for index, char in enumerate(inner + ","):
+        depth += {"{": 1, "}": -1}.get(char, 0)
+        if char == "," and depth == 0:
+            parts.append(inner[start:index])
+            start = index + 1
+    return [path for part in parts for path in _expand_use_tree(prefix + head, part)]
 
 
 # -----------------------------------------------------------------------------
@@ -278,16 +303,21 @@ class TreeSitterAstAdapter:
         for node in walk_ts(root):
             t = node.type
             if t == "use_declaration":
-                raw = node_text(node, source_bytes).strip().removeprefix("use").rstrip(";").strip()
-                imports.append(
-                    {
-                        "raw": raw,
-                        "module": raw,
-                        "symbols": [],
-                        "import_style": "use",
-                        "line": line_range_from_ts_node(node)["start_line"],
-                    }
-                )
+                argument = child_by_field_name(node, "argument")
+                raw = node_text(argument if argument is not None else node, source_bytes).strip()
+                raw = raw.rstrip(";").strip() if argument is not None else raw.removeprefix("use ").rstrip(";").strip()
+                local = raw.startswith(("crate::", "self::", "super::"))
+                for path in (rust_use_paths(raw) if local else []) or [raw]:
+                    imports.append(
+                        {
+                            "raw": path,
+                            "module": path,
+                            "symbols": [],
+                            "import_style": "use",
+                            "line": line_range_from_ts_node(node)["start_line"],
+                            **self._rust_inline_scope(node, source_bytes),
+                        }
+                    )
             elif t in {"mod_item", "mod_declaration"}:
                 name = self._name_from_node(node, source_bytes)
                 if name and child_by_field_name(node, "body") is None:
@@ -299,6 +329,7 @@ class TreeSitterAstAdapter:
                             "symbols": [],
                             "import_style": "mod_path" if path else "mod",
                             "line": line_range_from_ts_node(node)["start_line"],
+                            **self._rust_inline_scope(node, source_bytes),
                         }
                     )
             elif t == "function_item":
@@ -327,6 +358,18 @@ class TreeSitterAstAdapter:
             "role_hints": sorted(set(role_hints)),
             "parse_errors": [],
         }
+
+    @staticmethod
+    def _rust_inline_scope(node: Any, source_bytes: bytes) -> dict[str, list[str]]:
+        modules = []
+        parent = node.parent
+        while parent is not None:
+            if parent.type == "mod_item":
+                name = child_by_field_name(parent, "name")
+                if name is not None:
+                    modules.append(node_text(name, source_bytes))
+            parent = parent.parent
+        return {"inline_modules": modules[::-1]} if modules else {}
 
     @staticmethod
     def _rust_path_attribute(node: Any, source_bytes: bytes) -> str | None:
@@ -535,9 +578,14 @@ class TreeSitterAstAdapter:
         if receiver:
             entity["owner"] = receiver
             entity["qualified_name"] = f"{receiver}.{name}"
-        returns = go_named_type(child_by_field_name(node, "result"), source_bytes)
+        result = child_by_field_name(node, "result")
+        returns = go_named_type(result, source_bytes)
         if returns:
             entity["returns"] = returns
+            if go_is_collection(result):
+                entity["returns_collection"] = True
+            if go_collection_kind(result) == "channel_type":
+                entity["returns_channel"] = True
         return [entity]
 
     def _go_type(self, node: Any, source_bytes: bytes) -> list[dict[str, Any]]:
@@ -552,7 +600,28 @@ class TreeSitterAstAdapter:
                 kind = "interface"
         entity = self._entity(name, kind, node, source_bytes, exported=go_is_exported(name))
         entity["scope"] = "package" if go_is_package_level(node) else "local"
+        fields = self._go_struct_fields(node, source_bytes)
+        if fields:
+            entity["fields"] = fields
         return [entity]
+
+    @staticmethod
+    def _go_struct_fields(node: Any, source_bytes: bytes) -> dict[str, dict[str, Any]]:
+        fields: dict[str, dict[str, Any]] = {}
+        struct = next((child for child in named_children(node) if child.type == "struct_type"), None)
+        for field_list in named_children(struct) if struct is not None else []:
+            for declaration in named_children(field_list):
+                type_node = child_by_field_name(declaration, "type")
+                type_name = go_named_type(type_node, source_bytes)
+                if declaration.type != "field_declaration" or not type_name:
+                    continue
+                for child in named_children(declaration):
+                    if child.type == "field_identifier":
+                        field = node_text(child, source_bytes).strip()
+                        fields[field] = {"type": type_name, "collection": go_is_collection(type_node)}
+                        if go_collection_kind(type_node) == "channel_type":
+                            fields[field]["channel"] = True
+        return dict(sorted(fields.items()))
 
     def _go_values(self, node: Any, source_bytes: bytes, kind: str) -> list[dict[str, Any]]:
         entities = []
