@@ -14,7 +14,7 @@ MODELS = (
 
 
 def parse(file, source):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_go")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     extracted = TreeSitterAstAdapter().parse("go", file, Path(file), source)

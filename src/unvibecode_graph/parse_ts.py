@@ -6,11 +6,11 @@ A missing grammar or package degrades to parser_used="tree_sitter_missing"
 with no imports, never an exception."""
 from __future__ import annotations
 
+from importlib import import_module
 import re
 from pathlib import Path
 from typing import Any
 
-from .config import TREE_SITTER_LANGUAGE_CANDIDATES
 from .parse_go import (
     GoUsageCollector, go_collection_kind, go_is_collection, go_is_exported, go_is_package_level, go_named_type, go_receiver_type,
 )
@@ -40,27 +40,19 @@ def _expand_use_tree(prefix: str, tree: str) -> list[str]:
 
 
 # -----------------------------------------------------------------------------
-# Optional Tree-sitter loaders.
-# This supports two common Python package styles:
-#   1) tree_sitter_language_pack
-#   2) tree_sitter_languages
-# -----------------------------------------------------------------------------
-TREE_SITTER_BACKEND = None
-
-try:
-    from tree_sitter_language_pack import get_parser as _tslp_get_parser  # type: ignore
-
-    TREE_SITTER_BACKEND = "tree_sitter_language_pack"
-except Exception:
-    _tslp_get_parser = None  # type: ignore
-
-try:
-    from tree_sitter_languages import get_parser as _tslangs_get_parser  # type: ignore
-
-    if TREE_SITTER_BACKEND is None:
-        TREE_SITTER_BACKEND = "tree_sitter_languages"
-except Exception:
-    _tslangs_get_parser = None  # type: ignore
+# The grammar wheels contain native parsers. Import only the requested grammar
+# so a broken installation for one language cannot affect the others.
+TREE_SITTER_BACKEND = "tree_sitter_grammar_wheels"
+_GRAMMARS = {
+    "javascript": ("tree_sitter_javascript", "language"),
+    "jsx": ("tree_sitter_javascript", "language"),
+    "typescript": ("tree_sitter_typescript", "language_typescript"),
+    "tsx": ("tree_sitter_typescript", "language_tsx"),
+    "rust": ("tree_sitter_rust", "language"),
+    "go": ("tree_sitter_go", "language"),
+    "php": ("tree_sitter_php", "language_php"),
+    "ruby": ("tree_sitter_ruby", "language"),
+}
 
 
 # -----------------------------------------------------------------------------
@@ -68,7 +60,7 @@ except Exception:
 # -----------------------------------------------------------------------------
 class TreeSitterAstAdapter:
     def __init__(self) -> None:
-        self._parser_cache: dict[str, tuple[Any, str]] = {}  # key -> (parser, parser_used label)
+        self._parser_cache: dict[str, tuple[Any | None, str, list[str]]] = {}
 
     def parse(self, language: str, rel_file: str, abs_file: Path, source_text: str) -> dict[str, Any]:
         parser, parser_used, errors = self._get_parser(language)
@@ -119,38 +111,17 @@ class TreeSitterAstAdapter:
         return extracted
 
     def _get_parser(self, language: str) -> tuple[Any | None, str, list[str]]:
-        errors: list[str] = []
-        candidates = TREE_SITTER_LANGUAGE_CANDIDATES.get(language, [language])
+        if language not in self._parser_cache:
+            try:
+                from tree_sitter import Language, Parser
 
-        for candidate in candidates:
-            cache_key = f"{TREE_SITTER_BACKEND}:{candidate}"
-            if cache_key in self._parser_cache:
-                parser, label = self._parser_cache[cache_key]
-                return parser, label, []
-
-            if _tslp_get_parser is not None:
-                try:
-                    parser = _tslp_get_parser(candidate)
-                    label = f"tree_sitter_language_pack:{candidate}"
-                    self._parser_cache[cache_key] = (parser, label)
-                    return parser, label, []
-                except Exception as exc:
-                    errors.append(f"tree_sitter_language_pack failed for {candidate}: {exc}")
-
-            if _tslangs_get_parser is not None:
-                try:
-                    parser = _tslangs_get_parser(candidate)
-                    label = f"tree_sitter_languages:{candidate}"
-                    self._parser_cache[cache_key] = (parser, label)
-                    return parser, label, []
-                except Exception as exc:
-                    errors.append(f"tree_sitter_languages failed for {candidate}: {exc}")
-
-        if not errors:
-            errors.append(
-                "Tree-sitter parser package not installed. Install: pip install tree-sitter tree-sitter-language-pack"
-            )
-        return None, "tree_sitter_missing", errors
+                module, factory = _GRAMMARS[language]
+                grammar = getattr(import_module(module), factory)
+                result = (Parser(Language(grammar())), "tree_sitter", [])
+            except (ImportError, OSError, AttributeError, ValueError, TypeError, RuntimeError, KeyError) as exc:
+                result = (None, "tree_sitter_missing", [f"Could not load {language} grammar: {exc}"])
+            self._parser_cache[language] = result
+        return self._parser_cache[language]
 
     # ---- JS / TS / TSX / JSX ----
     def _extract_js_ts(self, language: str, root: Any, source_bytes: bytes, rel_file: str) -> dict[str, Any]:

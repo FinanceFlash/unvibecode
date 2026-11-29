@@ -8,6 +8,7 @@ they are identical on every run."""
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -41,7 +42,11 @@ class TokenCounter:
             self._encoding = tiktoken.get_encoding(encoding_name)
             self.backend = f"tiktoken:{encoding_name}"
         except Exception:
-            self._encoding = None
+            logging.getLogger(__name__).warning(
+                "Could not load tiktoken encoding %s. Using %s instead.",
+                encoding_name,
+                self.backend,
+            )
 
     def count(self, text: str) -> int:
         digest = hashlib.sha1(text.encode("utf-8", errors="ignore")).hexdigest()

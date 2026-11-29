@@ -157,6 +157,15 @@ def _write_html(
     rendered = net.generate_html(notebook=False)
     if not isinstance(rendered, str) or not rendered.strip():
         raise RuntimeError(f"PyVis generated empty HTML for: {output_path}")
+    # PyVis 0.3.2 still injects Bootstrap CDN tags with in_line resources.
+    # The custom map UI uses its own styles and does not use Bootstrap JS.
+    bootstrap = r'https://cdn\.jsdelivr\.net/npm/bootstrap@[^"<>]+'
+    rendered = re.sub(
+        rf'<link\b[^>]*\bhref="{bootstrap}"[^>]*>'
+        rf'|<script\b[^>]*\bsrc="{bootstrap}"[^>]*>\s*</script>',
+        "",
+        rendered,
+    )
     heading = html_lib.escape(
         str(getattr(net, "shipready_heading", "ShipReady Fast Lane"))
     )

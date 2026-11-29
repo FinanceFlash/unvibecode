@@ -17,7 +17,7 @@ FILES = [
 
 
 def mod_imports(source):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_rust")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     parsed = TreeSitterAstAdapter().parse("rust", "src/lib.rs", Path("lib.rs"), source)

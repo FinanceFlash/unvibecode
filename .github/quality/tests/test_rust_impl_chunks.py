@@ -22,7 +22,7 @@ SOURCE = (
 
 
 def chunks(tmp_path):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_rust")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     (tmp_path / "lib.rs").write_text(SOURCE, encoding="utf-8", newline="")
@@ -42,7 +42,9 @@ def test_large_impl_gives_one_chunk_per_method(tmp_path):
 
 def test_method_chunks_are_valid_rust_and_do_not_overlap(tmp_path):
     result = sorted(chunks(tmp_path), key=lambda c: c.start_line)
-    parser = pytest.importorskip("tree_sitter_language_pack").get_parser("rust")
+    from tree_sitter import Language, Parser
+
+    parser = Parser(Language(pytest.importorskip("tree_sitter_rust").language()))
     for chunk in result:
         if chunk.kind == "function":
             assert not parser.parse(code(chunk).encode()).root_node.has_error

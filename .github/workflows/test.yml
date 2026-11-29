@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: .github/quality/requirements.txt
 
       - name: Install quality tools
-        run: python -m pip install -r .github/quality/requirements.txt
+        run: python -m pip install -r .github/quality/requirements.txt ./src
 
       - name: Check test formatting
         run: python -m black --config .github/quality/pyproject.toml --check .github/quality/tests
