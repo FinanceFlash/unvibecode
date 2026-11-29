@@ -31,6 +31,11 @@
 #uvc-map-tools #shipready-file-details{margin:0 0 10px;padding:0;border:0;background:transparent}
 #shipready-detail-action{margin-top:5px}#shipready-detail-action a{font-weight:700;text-decoration:underline}#uvc-context-close{float:right;background:transparent;border:1px solid #35352e}
 #uvc-map-actions{display:flex;gap:8px;margin-top:10px}#uvc-map-actions button{background:#f7f6f2;border:1px solid #35352e;padding:5px 8px}
+/* Use the same graph styling when opened directly or inside a report. */
+body,#mynetwork{background:#f7f6f2!important}
+#uvc-map-tools #shipready-context-download,#uvc-map-tools #shipready-file-details{background:#f7f6f2;color:#171714}
+#uvc-map-tools #shipready-context-size{background:#f7f6f2;color:#171714;border:1px solid #35352e;border-radius:0}
+#uvc-map-tools #shipready-download-button{background:#171714;color:#f7f6f2;border-radius:0}
 #shipready-download-button:disabled{opacity:.45;cursor:default}
 </style>
 <div id="uvc-graph-loader" role="status" aria-live="polite"><div><strong>Loading Connected Code Map</strong><span>Arranging files and their connections…</span><progress id="uvc-graph-progress" max="100" aria-label="Graph layout progress"></progress></div></div>
