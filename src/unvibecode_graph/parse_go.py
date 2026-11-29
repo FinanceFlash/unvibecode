@@ -46,8 +46,26 @@ def go_receiver_type(node: Any, source_bytes: bytes) -> str | None:
     return None
 
 
+COLLECTION_TYPES = {"slice_type", "array_type", "map_type", "channel_type"}
+
+
+def go_collection_kind(node: Any) -> str | None:
+    if node is not None and node.type == "parameter_list":
+        parameters = [
+            child
+            for child in named_children(node)
+            if child.type in {"parameter_declaration", "variadic_parameter_declaration"}
+        ]
+        node = child_by_field_name(parameters[0], "type") if parameters else None
+    return node.type if node is not None and node.type in COLLECTION_TYPES else None
+
+
+def go_is_collection(node: Any) -> bool:
+    return go_collection_kind(node) is not None
+
+
 def go_named_type(node: Any, source_bytes: bytes) -> str | None:
-    """Type node -> 'Name' or 'pkg.Name', looking through pointers, generics and parentheses."""
+    """Type node -> 'Name' or 'pkg.Name', looking through pointers, generics, parentheses and collections."""
     if node is None:
         return None
     if node.type == "type_identifier":
@@ -71,6 +89,11 @@ def go_named_type(node: Any, source_bytes: bytes) -> str | None:
             children = named_children(node)
             inner = children[0] if children else None
         return go_named_type(inner, source_bytes)
+    if node.type in COLLECTION_TYPES:
+        inner = child_by_field_name(node, "element")
+        if inner is None:
+            inner = child_by_field_name(node, "value")
+        return go_named_type(inner, source_bytes)
     if node.type == "parameter_list":
         parameters = [
             child
@@ -87,6 +110,11 @@ SCOPES = {
     "expression_case", "type_case", "default_case", "communication_case",
 }
 USAGE_KEY = ("kind", "qualifier", "receiver", "name", "symbol", "context", "line")
+PREDECLARED_TYPES = {
+    "any", "bool", "byte", "comparable", "complex64", "complex128", "error", "float32", "float64",
+    "int", "int8", "int16", "int32", "int64", "rune", "string",
+    "uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
+}
 
 
 class GoUsageCollector:
@@ -107,6 +135,9 @@ class GoUsageCollector:
             "type_conversion_expression": self._conversion,
             "selector_expression": self._selector,
             "qualified_type": self._qualified_type,
+            "type_identifier": self._type_identifier,
+            "type_spec": self._type_declaration,
+            "type_alias": self._type_declaration,
         }
 
     def collect(self, root: Any) -> list[dict[str, Any]]:
@@ -131,7 +162,8 @@ class GoUsageCollector:
 
     def _function(self, node: Any, env: Env) -> None:
         """Parameters and receiver are visible in the body only."""
-        local_env = dict(env)
+        signature_env = self._type_parameter_scope(node, env)
+        local_env = dict(signature_env)
         if node.type == "method_declaration":
             local_env.update(self._parameter_types(child_by_field_name(node, "receiver")))
         local_env.update(self._parameter_types(child_by_field_name(node, "parameters")))
@@ -139,9 +171,27 @@ class GoUsageCollector:
         for child in named_children(node):
             if child.type == "block":
                 continue
-            self.visit(child, env)
+            self.visit(child, signature_env)
         if body is not None:
             self.visit(body, local_env)
+
+    def _type_parameter_scope(self, node: Any, env: Env) -> Env:
+        scoped = dict(env)
+        parameters = child_by_field_name(node, "type_parameters")
+        if parameters is not None:
+            for declaration in named_children(parameters):
+                for name in declaration.children_by_field_name("name"):
+                    scoped[self._text(name)] = None
+        return scoped
+
+    def _type_declaration(self, node: Any, env: Env) -> None:
+        name = child_by_field_name(node, "name")
+        if name is not None and not go_is_package_level(node):
+            env[self._text(name)] = None
+        scoped = self._type_parameter_scope(node, env)
+        for child in named_children(node):
+            if child != name:
+                self.visit(child, scoped)
 
     def _scope(self, node: Any, env: Env) -> None:
         scoped_env = dict(env)
@@ -192,11 +242,13 @@ class GoUsageCollector:
         left = child_by_field_name(node, "left")
         if left is None:
             return
-        for child in named_children(left):
-            if child.type == "identifier":
-                name = self._text(child)
-                if name and name != "_":
-                    env[name] = None
+        names = [self._text(child) for child in named_children(left) if child.type == "identifier"]
+        collection = self._expression_type(right, env)
+        channel_range = len(names) == 1
+        value_hint = self._element_hint(collection, channel_range=channel_range)
+        for index, name in enumerate(names):
+            if name and name != "_":
+                env[name] = value_hint if index == int(not channel_range) else None
 
     def _type_switch(self, node: Any, env: Env) -> None:
         """switch v := x.(type): v is local, with an unknown type."""
@@ -237,9 +289,30 @@ class GoUsageCollector:
             else:
                 self._package_selector(target, env, "call")
         elif target is not None:
+            if target.type == "selector_expression":
+                self._chained_method_call(target, node, env)
             self.visit(target, env)
         if arguments is not None:
             self.visit(arguments, env)
+
+    def _chained_method_call(self, target: Any, node: Any, env: Env) -> None:
+        operand = child_by_field_name(target, "operand")
+        if self._root_name(operand) not in env:
+            return
+        self.usages.append(
+            {
+                "kind": "method_call",
+                "receiver": self._text(operand),
+                "receiver_type": self._expression_type(operand, env),
+                "symbol": self._text(child_by_field_name(target, "field")),
+                "line": line_range_from_ts_node(node)["start_line"],
+            }
+        )
+
+    def _root_name(self, node: Any) -> str | None:
+        while node is not None and node.type in {"selector_expression", "index_expression"}:
+            node = child_by_field_name(node, "operand")
+        return self._text(node) if node is not None and node.type == "identifier" else None
 
     def _conversion(self, node: Any, env: Env) -> None:
         """Map[int](xs) parses as a conversion: a call to a generic function."""
@@ -275,6 +348,15 @@ class GoUsageCollector:
                 )
         for child in named_children(node):
             self.visit(child, env)
+
+    def _type_identifier(self, node: Any, env: Env) -> None:
+        name = self._text(node)
+        parent = getattr(node, "parent", None)
+        if not name or name in env or name in PREDECLARED_TYPES or (
+            parent is not None and parent.type in {"qualified_type", "type_parameter_declaration"}
+        ):
+            return
+        self.usages.append({"kind": "same_package_type", "name": name, "line": line_range_from_ts_node(node)["start_line"]})
 
     # --- recording --------------------------------------------------------
 
@@ -320,10 +402,26 @@ class GoUsageCollector:
             return None
         if "." in name:
             qualifier, owner = name.split(".", 1)
-            if qualifier and owner:
-                return {"kind": "named", "name": owner, "qualifier": qualifier}
+            if not (qualifier and owner):
+                return None
+            hint = {"kind": "named", "name": owner, "qualifier": qualifier}
+        else:
+            hint = {"kind": "named", "name": name, "qualifier": None}
+        if go_is_collection(node):
+            hint["collection"] = True
+        if go_collection_kind(node) == "channel_type":
+            hint["channel"] = True
+        return hint
+
+    @staticmethod
+    def _element_hint(hint: Hint, *, channel_range: bool = False) -> Hint:
+        if not hint:
             return None
-        return {"kind": "named", "name": name, "qualifier": None}
+        if hint.get("kind") in {"call", "field"}:
+            return {**hint, "element": True, **({"channel_range": True} if channel_range else {})}
+        if hint.get("collection") and bool(hint.get("channel")) == channel_range:
+            return {key: value for key, value in hint.items() if key not in {"collection", "channel"}}
+        return None
 
     def _parameter_types(self, parameter_list: Any) -> Env:
         bindings: Env = {}
@@ -333,6 +431,8 @@ class GoUsageCollector:
             if parameter.type not in {"parameter_declaration", "variadic_parameter_declaration"}:
                 continue
             hint = self._type_hint(child_by_field_name(parameter, "type"))
+            if hint and parameter.type == "variadic_parameter_declaration":
+                hint = {**hint, "collection": True}
             for child in parameter.children:
                 if child.type == "identifier":
                     name = self._text(child)
@@ -377,6 +477,12 @@ class GoUsageCollector:
             return self._type_hint(base)
         if t == "call_expression":
             return self._call_type(node, env)
+        if t == "selector_expression":
+            base = self._expression_type(child_by_field_name(node, "operand"), env)
+            field = self._text(child_by_field_name(node, "field"))
+            return {"kind": "field", "base": base, "name": field} if base and field else None
+        if t == "index_expression":
+            return self._element_hint(self._expression_type(child_by_field_name(node, "operand"), env))
         return None
 
     def _call_type(self, node: Any, env: Env) -> Hint:
