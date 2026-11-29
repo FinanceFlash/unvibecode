@@ -53,7 +53,7 @@ def test_type_declared_in_the_same_file_gives_no_edge():
 
 
 def test_parser_records_same_package_types_only():
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_go")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     source = (
@@ -74,7 +74,7 @@ def test_parser_records_same_package_types_only():
     ],
 )
 def test_shadowed_type_does_not_link_to_the_package_type(declaration):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_go")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     source = "package store\n" + declaration

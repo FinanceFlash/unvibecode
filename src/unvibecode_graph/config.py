@@ -4,7 +4,14 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-VERSION = "v11-api-context-bundle"
+from importlib.metadata import PackageNotFoundError, version
+
+
+ENGINE_LABEL = "v11-api-context-bundle"
+try:
+    VERSION = version("unvibecode")
+except PackageNotFoundError:
+    VERSION = ENGINE_LABEL
 
 
 @dataclass(frozen=True)

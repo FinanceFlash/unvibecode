@@ -8,7 +8,7 @@ FILES = ["src/lib.rs", "src/glob.rs", "src/pathutil.rs"]
 
 
 def test_pub_use_links_to_the_reexported_module(tmp_path):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_rust")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     source = (
@@ -31,7 +31,7 @@ def test_pub_use_links_to_the_reexported_module(tmp_path):
 
 
 def test_nested_grouped_reexports_resolve_relative_to_the_module(tmp_path):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_rust")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     file = "src/net/mod.rs"

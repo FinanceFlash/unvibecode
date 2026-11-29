@@ -33,7 +33,7 @@ def test_use_group_is_expanded_into_paths(text, paths):
 
 
 def test_grouped_use_links_every_module(tmp_path):
-    pytest.importorskip("tree_sitter_language_pack")
+    pytest.importorskip("tree_sitter_rust")
     from unvibecode_graph.parse_ts import TreeSitterAstAdapter
 
     source = (
