@@ -132,7 +132,7 @@ def _network(Network: Any, heading: str) -> Any:
 
 # The map's controls (download panel, file search, layout freeze) live in
 # map_ui.html next to this file; @@NAME@@ placeholders are filled in one pass.
-_MAP_UI_PLACEHOLDER = re.compile(r"@@(STORE_NAME|PRESENTATION_JSON)@@")
+_MAP_UI_PLACEHOLDER = re.compile(r"@@(STORE_NAME|PRESENTATION_JSON|BUNDLE_LINK)@@")
 
 
 def _map_ui_template() -> str:
@@ -166,53 +166,18 @@ def _write_html(
         "",
         rendered,
     )
-    heading = html_lib.escape(
-        str(getattr(net, "shipready_heading", "ShipReady Fast Lane"))
-    )
     if context_store_filename:
-        complete_bundle = ""
+        bundle_link = ""
         if complete_context_bundle_filename:
-            bundle_name = html_lib.escape(
-                complete_context_bundle_filename, quote=True
+            bundle_name = html_lib.escape(complete_context_bundle_filename, quote=True)
+            bundle_link = (
+                '<a id="uvc-complete-context" '
+                f'href="{bundle_name}" download>Download complete repository context</a>'
             )
-            complete_bundle = (
-                '<div style="margin-top:7px;padding-top:6px;border-top:1px solid '
-                'rgba(219,234,254,.24);font-size:10px">'
-                f'<a href="{bundle_name}" download style="color:#fff;font-weight:700;'
-                'text-decoration:underline;text-underline-offset:2px">'
-                'Download complete repository context</a>'
-                '<span style="margin-left:6px;color:#bfdbfe">'
-                'Produces the normalized ZIP bundle for later analysis or API automation.'
-                '</span></div>'
-            )
-        title_block = (
-            '<div id="shipready-title" style="position:fixed;top:10px;left:50%;'
-            'transform:translateX(-50%);z-index:1000;width:min(900px,calc(100vw - 40px));'
-            'min-width:0;background:rgba(15,23,42,.94);color:white;padding:9px 18px;'
-            'border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,.18);'
-            'font-family:Segoe UI,Arial,sans-serif;text-align:center">'
-            '<div style="font-size:16px;font-weight:700">'
-            'Download contextually connected code for your LLM</div>'
-            '<div style="margin-top:3px;color:#dbeafe;font-size:11px;font-weight:400">'
-            'Hover over a file to preview connections. '
-            'Select a file, choose a context size, then download.</div>'
-            + complete_bundle
-            + '</div>'
-        )
-    else:
-        title_block = (
-            '<div id="shipready-title" style="position:fixed;top:10px;left:50%;'
-            'transform:translateX(-50%);z-index:1000;background:rgba(15,23,42,.92);'
-            'color:white;padding:9px 18px;border-radius:12px;font:600 16px Segoe UI,'
-            'Arial,sans-serif;box-shadow:0 6px 18px rgba(15,23,42,.18);white-space:nowrap">'
-            f'{heading}</div>'
-        )
-    rendered = rendered.replace("<body>", "<body>\n" + title_block, 1)
-    if context_store_filename:
         presentation_json = json.dumps(getattr(net, "shipready_presentation", {}), ensure_ascii=True).replace("<", "\\u003c")
         store_name = html_lib.escape(context_store_filename, quote=True)
         download_controls = _MAP_UI_PLACEHOLDER.sub(
-            lambda m: {"STORE_NAME": store_name, "PRESENTATION_JSON": presentation_json}[m.group(1)],
+            lambda m: {"STORE_NAME": store_name, "PRESENTATION_JSON": presentation_json, "BUNDLE_LINK": bundle_link}[m.group(1)],
             _map_ui_template(),
         )
         rendered = rendered.replace("</body>", download_controls + "\n</body>", 1)

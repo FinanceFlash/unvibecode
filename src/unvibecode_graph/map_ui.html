@@ -8,7 +8,7 @@
 #shipready-detail-action{display:block;font-size:9.5px}#shipready-detail-file{display:block;margin:2px 0;color:#172033;font-size:10.5px;font-weight:700;overflow-wrap:anywhere}#shipready-detail-meta{display:block;font-size:9.5px}
 #shipready-download-button{width:100%;margin-top:7px;padding:7px 8px;border:0;border-radius:8px;background:#4f46e5;color:white;font:700 10.5px Segoe UI,Arial,sans-serif;cursor:pointer}
 #shipready-context-legend{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;color:#64748b;font-size:8.8px}#shipready-context-legend i{display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%}
-@media(max-width:760px){#shipready-title{left:8px!important;right:8px!important;transform:none!important;width:auto!important;min-width:0!important}#shipready-context-download{width:260px}}
+@media(max-width:760px){#shipready-context-download{width:260px}}
 </style>
 <style>
 #loadingBar{display:none!important}
@@ -22,10 +22,10 @@
 #uvc-graph-loader[hidden]{display:none!important}#uvc-graph-loader strong{display:block;font-size:17px;margin-bottom:6px}#uvc-graph-loader progress{display:block;width:220px;height:5px;margin:16px auto;accent-color:#171714}
 #uvc-map-tools{position:fixed;right:12px;top:12px;width:285px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;z-index:1250;color:#171714;font:12px/1.5 Arial,sans-serif}
 #uvc-map-tools{box-sizing:border-box;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px}
-#shipready-title{left:12px!important;transform:none!important;width:calc(100vw - 345px)!important;box-sizing:border-box}
 #mynetwork{width:calc(100% - 315px)!important}
 #uvc-file-search:focus,#uvc-file-results:focus{outline:2px solid #0f766e;outline-offset:2px}
-@media(max-width:760px){#shipready-title{display:none}#uvc-map-tools{top:8px;width:235px}#mynetwork{width:100%!important}}
+@media(max-width:760px){#uvc-map-tools{top:8px;width:235px}#mynetwork{width:100%!important}}
+#uvc-complete-context{display:block;margin-top:10px;color:inherit;text-decoration:underline}
 #uvc-map-tools button{cursor:pointer}.uvc-file-symbol{display:inline-block;width:16px;height:10px;border:2px solid #35352e;vertical-align:middle;margin-right:5px}
 #uvc-map-tools #shipready-context-download{display:block;position:static;width:auto;padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:transparent;color:inherit}
 #uvc-map-tools #shipready-file-details{margin:0 0 10px;padding:0;border:0;background:transparent}
@@ -51,7 +51,7 @@
   <button id="shipready-download-button" type="button" disabled>Download connected code</button>
   <div id="shipready-context-legend"><span><i style="background:#0f766e"></i>Selected</span><span><i style="background:#7c3aed"></i>Included</span><span><i style="background:#cbd5e1"></i>Outside</span></div>
 </div>
-<div id="uvc-map-actions"><button type="button" id="uvc-fit-all">Fit all</button><button type="button" id="uvc-clear-selection">Clear selection</button></div></div>
+<div id="uvc-map-actions"><button type="button" id="uvc-fit-all">Fit all</button><button type="button" id="uvc-clear-selection">Clear selection</button></div>@@BUNDLE_LINK@@</div>
 <script src="@@STORE_NAME@@"></script>
 <script>
 (function(){
