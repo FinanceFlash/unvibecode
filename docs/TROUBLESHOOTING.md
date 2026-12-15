@@ -105,7 +105,7 @@ If your assistant cannot accept the ZIP, extract it, read the included README an
 
 ## The sample still shows an older report
 
-Open the [current smolagents report](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows). It contains **30 workflows across 15 areas**.
+Open the [current smolagents report](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows). It contains **30 workflows across 15 areas**.
 
 Refresh the page or try a private browser window. If you maintain a published copy, confirm that its deployment contains the complete matching report set; changing the heading alone does not replace the workflows displayed inside it.
 

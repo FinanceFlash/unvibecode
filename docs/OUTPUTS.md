@@ -4,7 +4,7 @@ The Python package downloads reports produced by the hosted service. Full analys
 
 Open `00_unvibecode_results.html` in your results folder. Start with **Business Workflows**, then explore **Connected Code**, **Risk Findings** and **LLM Context**.
 
-[Explore the complete smolagents sample report](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows): **30 workflows across 15 areas**, with supporting code and downloadable context.
+[Explore the complete smolagents sample report](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows): **30 workflows across 15 areas**, with supporting code and downloadable context.
 
 ## 1. Business Workflows — Business Workflow Map
 
@@ -19,7 +19,7 @@ Choose a workflow area, then read a workflow to understand:
 
 Use this view to connect product behaviour to implementation before reading files individually. In the smolagents sample, you can explore agent memory and replay, multi-step agent execution, and UI streaming.
 
-[Explore business workflows](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows)
+[Explore business workflows](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows)
 
 ## 2. Connected Code — Connected Code Map
 
@@ -37,7 +37,7 @@ These are context budgets, not a promise that every download contains that many 
 
 Use the map to answer “Which code belongs with this file?” Then give the downloaded context to your assistant to investigate a workflow or proposed change.
 
-[Explore connected code](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#connected-code)
+[Explore connected code](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#connected-code)
 
 ## 3. Risk Findings — Business Risk Findings
 
@@ -57,7 +57,7 @@ For example, the smolagents sample reports a timeout path where Python execution
 
 A no-findings result applies to the completed review scope; it does not prove the repository is defect-free.
 
-[Explore risk findings](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#risk-findings)
+[Explore risk findings](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#risk-findings)
 
 ## 4. LLM Context — Complete Repository Context
 
@@ -75,7 +75,7 @@ This bundle contains normalized source sections, connections and context selecti
 
 Use Connected Code for a focused download. Use the complete ZIP for broader repository analysis, API workflows or a reusable handoff. Extract it and read its README; avoid pasting the entire bundle into one prompt without checking your assistant's limits.
 
-[Open repository context downloads](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#llm-context)
+[Open repository context downloads](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#llm-context)
 
 ## Keep the report files together
 
