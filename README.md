@@ -96,7 +96,7 @@ No activation key. No customer OpenAI API key. The repository path is the only r
 
 ## Explore sample analyses
 
-[smolagents](https://financeflash.github.io/unvibecode/gitdocs/smolagents/2026-10-18/) · [PocketFlow](https://financeflash.github.io/unvibecode/gitdocs/pocketflow/2026-10-18/) · [mini-swe-agent](https://financeflash.github.io/unvibecode/gitdocs/mini-swe-agent/2026-10-18/) · [django-payments](https://financeflash.github.io/unvibecode/gitdocs/django-payments/2026-10-18/)
+[smolagents](https://unvibecode.tech/gitdocs/smolagents/2026-10-18/) · [PocketFlow](https://unvibecode.tech/gitdocs/pocketflow/2026-10-18/) · [mini-swe-agent](https://unvibecode.tech/gitdocs/mini-swe-agent/2026-10-18/) · [django-payments](https://unvibecode.tech/gitdocs/django-payments/2026-10-18/)
 
 ## Trusted by engineers @ Vertigo, Kovai.co, Ancient, Tingle Software, DVARA and Many More 
 
