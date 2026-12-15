@@ -1,0 +1,35 @@
+# UnvibeCode
+
+> UnvibeCode reverse-engineers a complex codebase into business workflows, connected code, edge cases, and evidence-backed risks. It is a Python package (Python 3.11 or newer) that runs on Windows, macOS and Linux.
+
+Reading files one by one does not show the complete business workflow, and pasting a large repository into an LLM loses the connections between entry points, state changes, dependencies, edge cases and business outcomes. UnvibeCode produces four connected outputs from one repository review: a Business Workflow Map, a Connected Code Map, Business Risk Findings, and a Complete Repository Context to hand to an AI assistant.
+
+Full workflow and risk analysis supports up to approximately two million estimated source tokens. Larger repositories receive the Connected Code Map and repository context only.
+
+Install with `python3 -m pip install --upgrade unvibecode` (on Windows, `py -m pip install --upgrade unvibecode`), then run `python3 -m unvibecode review --repository "/path/to/repository"`.
+
+## Docs
+
+- [Home](https://unvibecode.tech/): what UnvibeCode does, with example reports
+- [Quick start](https://github.com/FinanceFlash/unvibecode/blob/main/docs/QUICKSTART.md): install and run a first review
+- [The four outputs](https://github.com/FinanceFlash/unvibecode/blob/main/docs/OUTPUTS.md): what each report contains
+- [How it works](https://github.com/FinanceFlash/unvibecode/blob/main/docs/HOW_IT_WORKS.md)
+- [Limitations and responsible use](https://github.com/FinanceFlash/unvibecode/blob/main/docs/LIMITATIONS.md)
+- [Troubleshooting](https://github.com/FinanceFlash/unvibecode/blob/main/docs/TROUBLESHOOTING.md)
+
+## Example reports
+
+- [smolagents](https://unvibecode.tech/gitdocs/smolagents/2026-10-18/)
+- [PocketFlow](https://unvibecode.tech/gitdocs/pocketflow/2026-10-18/)
+- [mini-swe-agent](https://unvibecode.tech/gitdocs/mini-swe-agent/2026-10-18/)
+- [django-payments](https://unvibecode.tech/gitdocs/django-payments/2026-10-18/)
+
+## Articles
+
+- [Developer study](https://unvibecode.tech/developer-study.html)
+- [Guardrails in production](https://unvibecode.tech/guardrails-in-production.html)
+
+## Optional
+
+- [Source code](https://github.com/FinanceFlash/unvibecode)
+- [PyPI package](https://pypi.org/project/unvibecode/)

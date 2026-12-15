@@ -49,7 +49,7 @@ Use the complete repository ZIP when you need the broader context. Extract it an
 
 ## Explore a real example
 
-The [smolagents sample report](https://financeflash.github.io/unvibecode/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows) contains **30 workflows across 15 areas**, including agent execution, memory and replay, and streaming. Open a workflow, inspect its supporting code, then switch to Connected Code or Risk Findings.
+The [smolagents sample report](https://unvibecode.tech/gitdocs/smolagents/smolagents-main-unvibecode-analysis.html#business-workflows) contains **30 workflows across 15 areas**, including agent execution, memory and replay, and streaming. Open a workflow, inspect its supporting code, then switch to Connected Code or Risk Findings.
 
 Those counts describe this sample; your repository will produce its own results.
 
