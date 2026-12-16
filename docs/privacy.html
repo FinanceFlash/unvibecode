@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy and code handling — UnvibeCode</title>
+<link rel="canonical" href="https://unvibecode.tech/privacy.html">
+<meta name="description" content="How UnvibeCode handles your source code: what is uploaded, how credentials are screened, how long data is kept, and who processes it. Operated by Destello AI Incorporated.">
+<meta name="theme-color" content="#f7f6f2">
+<style>
+:root{--paper:#f7f6f2;--ink:#171714;--muted:#575750;--line:#35352e;--soft:#e9e8e1;--mono:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.7}
+a{color:inherit;text-underline-offset:4px}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 28px}
+header{padding-top:28px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font-weight:700;text-decoration:none;font-size:18px}.brand span{font-weight:400}
+h1{font-size:34px;line-height:1.2;margin:34px 0 6px}
+.sub{color:var(--muted);margin:0 0 26px}
+h2{font-size:20px;margin:30px 0 6px}
+p,ul{margin:0 0 12px}
+code{font-family:var(--mono);font-size:14px;background:var(--soft);padding:2px 6px}
+footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;padding-bottom:28px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
+footer .links{display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:600px){h1{font-size:28px}header,main,footer{padding-left:20px;padding-right:20px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://unvibecode.tech/">Unvibe<span>Code</span></a></header>
+<main>
+<h1>Privacy and code handling</h1>
+<p class="sub">UnvibeCode is operated by Destello AI Incorporated. Last updated 16 December 2026.</p>
+
+<h2>What we receive</h2>
+<p>A hosted review uploads the source files you select from your repository so they can be analysed. The local graph option runs entirely on your computer and uploads nothing.</p>
+
+<h2>Credential screening before upload</h2>
+<p>Before anything is uploaded, the UnvibeCode client screens your files for credentials such as API keys, passwords, tokens and private keys. Values it finds are replaced with <code>&lt;REDACTED&gt;</code>, and files that cannot be safely sanitised, such as private key files, are left out of the upload.</p>
+<p>To see exactly what would be sent without uploading anything, run:</p>
+<p><code>unvibecode review --repository "/path" --dry-run</code></p>
+<p>Detection is best-effort and cannot recognise every kind of secret, so review the preview and remove anything sensitive before running a hosted review.</p>
+
+<h2>Retention</h2>
+<p>Your uploaded source code is deleted from our servers as soon as processing finishes, whether the review succeeds or fails. The generated results are kept for up to 24 hours so you can download them to your computer, and are then deleted automatically.</p>
+
+<h2>Third-party processing</h2>
+<p>AI analysis requests are processed by OpenAI under its own data policies. Requests are sent with OpenAI's response storage turned off.</p>
+
+<h2>Licence</h2>
+<p>Use of UnvibeCode is governed by the <a href="https://github.com/FinanceFlash/unvibecode/blob/main/LICENSE">UnvibeCode licence</a>.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy or code handling: <a href="mailto:suresh@unvibecode.tech">suresh@unvibecode.tech</a>.</p>
+</main>
+<footer><span>© 2026 Destello AI Incorporated.</span><div class="links"><a href="https://unvibecode.tech/">Home</a><a href="https://github.com/FinanceFlash/unvibecode/blob/main/LICENSE">License</a><a href="mailto:suresh@unvibecode.tech">Contact</a></div></footer>
+</body>
+</html>

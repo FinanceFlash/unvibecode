@@ -116,4 +116,4 @@ Provide your operating system, Python version, UnvibeCode version from `pip show
 Remove credentials, proprietary code and customer information before sharing logs or reports publicly.
 
 - [GitHub issues](https://github.com/FinanceFlash/unvibecode/issues): reproducible problems and feature requests.
-- [divya.singaravelu@iiml.org](mailto:divya.singaravelu@iiml.org): product questions, public-repository review requests and collaboration.
+- [suresh@unvibecode.tech](mailto:suresh@unvibecode.tech): product questions, public-repository review requests and collaboration.
