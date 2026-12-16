@@ -242,7 +242,7 @@ Contributions are welcome in documentation, testing, examples, and supported too
 
 Found a problem or have a feature request? [Open a GitHub issue](https://github.com/FinanceFlash/unvibecode/issues).
 
-For product questions, repository reviews, or collaboration, contact [divya.singaravelu@iiml.org](mailto:divya.singaravelu@iiml.org).
+For product questions, repository reviews, or collaboration, contact [suresh@unvibecode.tech](mailto:suresh@unvibecode.tech).
 
 # Security Policy
 

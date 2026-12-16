@@ -1,5 +1,7 @@
 UnvibeCode — License
 
+UnvibeCode is a product of Destello AI Incorporated, which is the licensor of the UnvibeCode Python package and the proprietary UnvibeCode analysis engine.
+
 UnvibeCode Python Package (EULA)
 
 You may install and use the UnvibeCode Python package free of charge for personal, educational, research, and commercial purposes. Use of the Python package does not grant ownership of or redistribution rights to the proprietary UnvibeCode analysis engine.
@@ -12,4 +14,4 @@ Full Apache License 2.0 terms: https://www.apache.org/licenses/LICENSE-2.0
 
 Private Self-Hosted Deployment
 
-For organizations requiring a fully private, self-hosted deployment of the complete UnvibeCode analysis engine, please contact divya.singaravelu@iiml.org.
+For organizations requiring a fully private, self-hosted deployment of the complete UnvibeCode analysis engine, please contact suresh@unvibecode.tech.
