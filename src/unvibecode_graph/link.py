@@ -596,7 +596,7 @@ class Linker:
         try:
             source_text = source_path.read_text(encoding="utf-8", errors="ignore")
             extracted = PythonSemanticExtractor().extract(source_text)
-        except (OSError, SyntaxError) as exc:
+        except (OSError, SyntaxError, RecursionError, MemoryError) as exc:
             self._skip_python_node(node, f"{type(exc).__name__}: {exc}")
             return
 
