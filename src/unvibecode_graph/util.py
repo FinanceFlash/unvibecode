@@ -45,9 +45,12 @@ def line_range_from_ts_node(node: Any) -> dict[str, int]:
 
 
 def walk_ts(node: Any) -> Iterable[Any]:
-    yield node
-    for child in getattr(node, "children", []) or []:
-        yield from walk_ts(child)
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        yield current
+        children = list(getattr(current, "children", []) or [])
+        stack.extend(reversed(children))
 
 
 def named_children(node: Any) -> list[Any]:
