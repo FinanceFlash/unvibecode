@@ -189,6 +189,7 @@ class PythonSemanticExtractor:
 
     def __init__(self) -> None:
         self.entities: list[dict[str, Any]] = []
+        self.module_variables: set[str] = set()
         self.import_uncertainty_by_line: defaultdict[int, set[str]] = defaultdict(set)
         self.dynamic_imports: list[dict[str, Any]] = []
 
@@ -198,6 +199,7 @@ class PythonSemanticExtractor:
         self._scan_imports(tree)
         return {
             "entities": self.entities,
+            "module_variables": self.module_variables,
             "import_uncertainty_by_line": {
                 line: sorted(reasons) for line, reasons in self.import_uncertainty_by_line.items()
             },
@@ -252,6 +254,9 @@ class PythonSemanticExtractor:
 
             if parent_scope == "module" and isinstance(statement, (ast.Assign, ast.AnnAssign)):
                 self.entities.extend(self._safe_constants(statement))
+                if statement.value is not None:
+                    targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+                    self.module_variables.update(t.id for t in targets if isinstance(t, ast.Name))
 
             # Definitions inside control-flow blocks remain module-owned when the
             # block itself is at module level, but they are conditionally defined.
@@ -373,6 +378,7 @@ class Linker:
         self._nodes: list[dict[str, Any]] = []
         self._node_by_file: dict[str, dict[str, Any]] = {}
         self._symbol_index: defaultdict[str, list[SymbolDefinition]] = defaultdict(list)
+        self._module_variables: dict[str, set[str]] = {}
         self._workspace_root: Path | None = None
         self._python_enrichment_summary: Counter[str] = Counter()
         self.resolved_document: dict[str, Any] | None = None
@@ -600,6 +606,7 @@ class Linker:
             self._skip_python_node(node, f"{type(exc).__name__}: {exc}")
             return
 
+        self._module_variables[relative_file] = extracted["module_variables"]
         node["entities"] = self._merge_python_entities(node.get("entities", []) or [], extracted["entities"])
         node["imports"], dynamic_added = _merge_python_imports(node.get("imports", []) or [], extracted)
         uncertainty_by_line = extracted["import_uncertainty_by_line"]
@@ -894,7 +901,9 @@ class Linker:
 
         if existing_path:
             exact_in_existing = [d for d in definitions if d.source_file == existing_path]
-            if exact_in_existing:
+            # Variables are not in the global index: they only count in the
+            # module the import names.
+            if exact_in_existing or symbol in self._module_variables.get(existing_path, ()):
                 return {
                     "symbol": symbol,
                     "resolved_path": existing_path,
