@@ -176,7 +176,7 @@ class TreeSitterAstAdapter:
                 if name:
                     entities.append(self._entity(name, "method", node, source_bytes, exported=False))
 
-            elif t == "lexical_declaration":
+            elif t in {"lexical_declaration", "variable_declaration"}:
                 entities.extend(self._extract_js_lexical_entities(node, source_bytes))
 
             elif t == "export_statement":
